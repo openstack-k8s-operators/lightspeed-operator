@@ -70,6 +70,9 @@ CONTAINER_TOOL ?= podman
 SHELL = /usr/bin/env bash -o pipefail
 .SHELLFLAGS = -ec
 
+# Extra vars which will be passed to the Docker-build
+DOCKER_BUILD_ARGS ?=
+
 .PHONY: all
 all: build
 
@@ -187,7 +190,7 @@ docker-build: ## Build docker image with the manager.
 		--build-arg "STREAM=$${STREAM}" \
 		--build-arg "GIT_REVISION=$${GIT_REVISION}" \
 		--build-arg "IMAGE_VERSION=$${IMAGE_VERSION}" \
-		-t "${IMG}" .
+		-t "${IMG}" . ${DOCKER_BUILD_ARGS}
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
