@@ -1,0 +1,55 @@
+name: FIPS check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  fips-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Checkout check-payload
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: openshift/check-payload
+          ref: 0.4.3
+          path: check-payload
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: check-payload/go.mod
+
+      # check-payload hard-requires oc in PATH even for operator-only scans
+      - name: Install oc
+        uses: redhat-actions/openshift-tools-installer@1f130822bb0930e0ee02a119adcc3271a22b1499 # v3
+        with:
+          source: mirror
+          oc: latest
+
+      - name: Build check-payload
+        run: make
+        working-directory: check-payload
+
+      - name: Build operator image
+        run: make docker-build IMG=openstack-lightspeed/operator:fips-check
+
+      - name: Run FIPS scan
+        run: |
+          # check-payload resolves a failing file's owning RPM with the host's rpm
+          # binary to apply its rpm-based ignores (e.g. static ldconfig from glibc);
+          # ubuntu runners don't ship rpm, so every such ignore would be skipped.
+          sudo apt-get update -qq && sudo apt-get install -y -qq rpm
+          # rpm 6 (ubuntu-26.04) refuses RHEL 10's OpenPGP V6-signed headers during
+          # read-only queries and skips them, so the ownership lookup silently returns
+          # nothing; a --nosignature shim restores it. Queries only, nothing installs.
+          printf '#!/bin/sh\nexec /usr/bin/rpm --nosignature "$@"\n' | sudo tee /usr/local/bin/rpm >/dev/null
+          sudo chmod +x /usr/local/bin/rpm
+          podman unshare ./check-payload/check-payload scan operator \
+            --spec containers-storage:localhost/openstack-lightspeed/operator:fips-check
