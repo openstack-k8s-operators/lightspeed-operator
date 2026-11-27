@@ -84,6 +84,15 @@ To make a release:
 After publication, verify installation and a Lightspeed query on an OpenShift
 cluster using the [installation guide](install_guide.md).
 
+## Bumping the lightspeed-stack dev-latest pin
+
+The repo-wide `lightspeed-stack:dev-latest` digest pin is meant to move
+forward every two weeks. This is managed by the **Bump
+lightspeed-stack:dev-latest digest pin** GitHub Actions workflow, which runs
+on a schedule and opens a pull request when the pin changes. The workflow can
+also be triggered manually from **Actions → Bump lightspeed-stack:dev-latest
+digest pin → Run workflow**.
+
 ## Architecture
 
 ```mermaid
