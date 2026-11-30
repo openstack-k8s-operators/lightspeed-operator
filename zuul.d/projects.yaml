@@ -22,3 +22,13 @@
             irrelevant-files: *irrelevant-files
         - lightspeed-operator-kuttl:
             irrelevant-files: *irrelevant-files
+
+    openstack-periodic-weekly:
+      jobs:
+        - openstack-k8s-operators-content-provider:
+            vars:
+              cifmw_operator_build_operators:
+                - name: lightspeed-operator
+                  src: "{{ ansible_user_dir }}/{{ zuul.projects['github.com/openstack-k8s-operators/lightspeed-operator'].src_dir }}"
+        - lightspeed-operator-deployment-crc
+        - lightspeed-operator-kuttl
