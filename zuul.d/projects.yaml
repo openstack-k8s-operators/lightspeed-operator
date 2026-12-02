@@ -18,7 +18,6 @@
               - ^tests?\/functional
               - ^roles/.*/molecule/.*
         - lightspeed-operator-deployment-crc:
-            voting: false
             irrelevant-files: *irrelevant-files
         - lightspeed-operator-kuttl:
             irrelevant-files: *irrelevant-files
