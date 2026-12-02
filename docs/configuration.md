@@ -22,7 +22,7 @@ provider/backend details used to serve it.
 | `models[].name` | Yes | Kubernetes-style model alias (used by `defaultModel` and request-time `model`). |
 | `models[].llmEndpoint` | Yes | URL of the LLM endpoint (e.g. `https://api.openai.com/v1`). Must start with `http://` or `https://`. |
 | `models[].llmEndpointType` | Yes | Provider type. See [supported providers](#supported-providers). |
-| `models[].llmCredentials` | Yes | `Secret` name (same namespace) with the API token under key `apitoken`. |
+| `models[].llmCredentials` | Yes | `Secret` name (same namespace) with the API token under key `apitoken`. The operator watches this Secret and reconciles when it changes. A rollout happens only when the computed credentials content-hash annotation on the pod template changes. |
 | `models[].modelName` | Yes | Provider-native model name to use at the configured endpoint. |
 | `models[].maxTokensForResponse` | No | Max response tokens for this model. Minimum `1`. Defaults to `2048`. |
 | `models[].llmProjectID` | No | Required by some providers (e.g. WatsonX). |

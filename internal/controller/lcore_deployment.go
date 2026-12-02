@@ -18,9 +18,12 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"path"
 	"slices"
+	"sort"
 	"strings"
 
 	common_helper "github.com/openstack-k8s-operators/lib-common/modules/common/helper"
@@ -825,5 +828,55 @@ func buildConfigMapAnnotations(ctx context.Context, h *common_helper.Helper) (ma
 		annotations[PostgresSecretResourceVersionAnnotation] = postgresSecretVersion
 	}
 
+	llmCredentialsSecretVersion, err := getLLMCredentialsSecretsHash(ctx, h)
+	if err != nil {
+		if !errors.IsNotFound(err) {
+			return nil, fmt.Errorf("failed to get llm credentials secret content hash: %w", err)
+		}
+		// If a referenced LLM credentials Secret is missing, skip setting the annotation.
+		// This keeps reconciliation non-blocking while refs are being created/restored.
+		// Once all referenced Secrets exist, the hash is computed and rollout-on-change resumes.
+	} else if llmCredentialsSecretVersion != "" {
+		annotations[LLMCredentialsSecretVersionAnnotation] = llmCredentialsSecretVersion
+	}
+
 	return annotations, nil
+}
+
+func getLLMCredentialsSecretsHash(ctx context.Context, h *common_helper.Helper) (string, error) {
+	instance, ok := h.GetBeforeObject().(*apiv1beta1.OpenStackLightspeed)
+	if !ok || instance == nil {
+		return "", nil
+	}
+
+	secretNames := make([]string, 0, len(instance.Spec.Models))
+	seen := make(map[string]struct{})
+	for _, model := range instance.Spec.Models {
+		name := strings.TrimSpace(model.LLMCredentials)
+		if name == "" {
+			continue
+		}
+		if _, exists := seen[name]; exists {
+			continue
+		}
+		seen[name] = struct{}{}
+		secretNames = append(secretNames, name)
+	}
+
+	if len(secretNames) == 0 {
+		return "", nil
+	}
+
+	sort.Strings(secretNames)
+	secretHashes := make([]string, 0, len(secretNames))
+	for _, name := range secretNames {
+		hash, err := getSecretContentHash(ctx, h, name, instance.Namespace)
+		if err != nil {
+			return "", err
+		}
+		secretHashes = append(secretHashes, hash)
+	}
+
+	aggregate := sha256.Sum256([]byte(strings.Join(secretHashes, ",")))
+	return hex.EncodeToString(aggregate[:]), nil
 }

@@ -280,6 +280,7 @@ const (
 	OGXConfigMapResourceVersionAnnotation      = "ols.openshift.io/ogx-configmap-version"
 	LCoreConfigMapResourceVersionAnnotation    = "ols.openshift.io/lcore-configmap-version"
 	CABundleConfigMapVersionAnnotation         = "ols.openshift.io/ca-bundle-configmap-version"
+	LLMCredentialsSecretVersionAnnotation      = "ols.openshift.io/llm-credentials-secret-version" // #nosec G101 -- annotation key, not a credential
 
 	// ---------------------------------------------------------------------------
 
