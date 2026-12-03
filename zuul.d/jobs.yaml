@@ -129,8 +129,12 @@
       # Fake LLM only; real-provider credentials are a follow-up.
       cifmw_openstack_lightspeed_mock_enabled: true
 
-      # Operator catalog image from content-provider dependency
-      cifmw_openstack_lightspeed_catalog_image: "{{ cifmw_operator_build_output.operators['lightspeed-operator'].image_catalog }}"
+      # Tests-only PRs use the published catalog. Operator changes, including
+      # Depends-On changes, use the catalog returned by the content provider.
+      cifmw_openstack_lightspeed_catalog_image: >-
+        {{ (cifmw_operator_build_output | default({}))
+           .get('operators', {}).get('lightspeed-operator', {})
+           .get('image_catalog', 'quay.io/openstack-lightspeed/operator-catalog:latest') }}
 
       # Mock provider deployed by the operator-owned hook
       cifmw_openstack_lightspeed_llm_endpoint: "http://mock-llm-api-server-pod.openstack-lightspeed.svc.cluster.local:8000/v1"
