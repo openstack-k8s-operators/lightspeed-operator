@@ -346,6 +346,11 @@ func (r *OpenStackLightspeedReconciler) SetupWithManager(mgr ctrl.Manager) error
 			handler.EnqueueRequestsFromMapFunc(r.NotifyOpenStackLightspeedsByCAConfigMap),
 			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
 		).
+		Watches(
+			&corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(r.NotifyOpenStackLightspeedsByLLMCredentialsSecret),
+			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
+		).
 		Complete(r)
 }
 
@@ -366,6 +371,32 @@ func (r *OpenStackLightspeedReconciler) NotifyOpenStackLightspeedsByCAConfigMap(
 					Name:      item.GetName(),
 				},
 			})
+		}
+	}
+	return requests
+}
+
+// NotifyOpenStackLightspeedsByLLMCredentialsSecret watches Secrets and triggers reconciliation when
+// an LLM credentials Secret (referenced by an OpenStackLightspeed CR model) changes.
+func (r *OpenStackLightspeedReconciler) NotifyOpenStackLightspeedsByLLMCredentialsSecret(ctx context.Context, obj client.Object) []ctrl.Request {
+	var lightspeedList apiv1beta1.OpenStackLightspeedList
+	if err := r.List(ctx, &lightspeedList, client.InNamespace(obj.GetNamespace())); err != nil {
+		return nil
+	}
+
+	secretName := obj.GetName()
+	var requests []ctrl.Request
+	for _, item := range lightspeedList.Items {
+		for _, model := range item.Spec.Models {
+			if strings.TrimSpace(model.LLMCredentials) == secretName {
+				requests = append(requests, ctrl.Request{
+					NamespacedName: client.ObjectKey{
+						Namespace: item.GetNamespace(),
+						Name:      item.GetName(),
+					},
+				})
+				break
+			}
 		}
 	}
 	return requests
