@@ -460,3 +460,25 @@ func assertField(t *testing.T, m map[string]interface{}, key string, want interf
 		t.Errorf("%s: got %v (%T), want %v (%T)", key, got, got, want, want)
 	}
 }
+
+func TestEffectiveModelID(t *testing.T) {
+	instance := &apiv1beta1.OpenStackLightspeed{}
+	instance.Spec.DefaultModel = "gpt-5-6-terra"
+	instance.Spec.Models = []apiv1beta1.OpenStackLightspeedModelSpec{
+		{Name: "gpt-5-6-terra", ModelName: "gpt-5.6-terra", ModelID: "gpt-5.6-terra"},
+		{Name: "gpt-4o-mini", ModelName: "gpt-4o-mini"},
+	}
+
+	if got := effectiveModelID(instance.Spec.Models[0]); got != "gpt-5.6-terra" {
+		t.Errorf("explicit ModelID: got %q", got)
+	}
+	if got := effectiveModelID(instance.Spec.Models[1]); got != "gpt-4o-mini" {
+		t.Errorf("ModelID defaults to name: got %q", got)
+	}
+	if got := defaultModelID(instance); got != "gpt-5.6-terra" {
+		t.Errorf("defaultModelID: got %q", got)
+	}
+	if got := providerModelID(instance.Spec.Models[0]); got != "provider-gpt-5-6-terra/gpt-5.6-terra" {
+		t.Errorf("providerModelID: got %q", got)
+	}
+}

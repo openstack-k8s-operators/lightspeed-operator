@@ -61,8 +61,27 @@ func modelProviderName(modelName string) string {
 	return fmt.Sprintf("provider-%s", modelName)
 }
 
-func providerModelID(modelName string) string {
-	return modelProviderName(modelName) + "/" + modelName
+// effectiveModelID returns the model identifier exposed to clients: the
+// optional ModelID when set, otherwise the model alias.
+func effectiveModelID(model apiv1beta1.OpenStackLightspeedModelSpec) string {
+	if model.ModelID != "" {
+		return model.ModelID
+	}
+	return model.Name
+}
+
+// defaultModelID resolves the DefaultModel alias to its effective model ID.
+func defaultModelID(instance *apiv1beta1.OpenStackLightspeed) string {
+	for _, model := range instance.Spec.Models {
+		if model.Name == instance.Spec.DefaultModel {
+			return effectiveModelID(model)
+		}
+	}
+	return instance.Spec.DefaultModel
+}
+
+func providerModelID(model apiv1beta1.OpenStackLightspeedModelSpec) string {
+	return modelProviderName(model.Name) + "/" + effectiveModelID(model)
 }
 
 // buildProviders creates lcore providers from an OpenStackLightspeed instance.
@@ -157,8 +176,8 @@ func buildLCoreInferenceConfig(_ *common_helper.Helper, instance *apiv1beta1.Ope
 			"skip_model_discovery": true,
 			"allowed_models": []interface{}{
 				map[string]interface{}{
-					"name":              model.Name,
-					"provider_model_id": providerModelID(model.Name),
+					"name":              effectiveModelID(model),
+					"provider_model_id": providerModelID(model),
 					"model_type":        "llm",
 				},
 			},
@@ -174,7 +193,7 @@ func buildLCoreInferenceConfig(_ *common_helper.Helper, instance *apiv1beta1.Ope
 
 	return map[string]interface{}{
 		"default_provider": modelProviderName(instance.Spec.DefaultModel),
-		"default_model":    instance.Spec.DefaultModel,
+		"default_model":    defaultModelID(instance),
 		"providers":        providers,
 	}
 }

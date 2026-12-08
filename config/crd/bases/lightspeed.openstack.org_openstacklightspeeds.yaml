@@ -336,6 +336,14 @@ spec:
                         of tokens to be used for response generation.
                       minimum: 1
                       type: integer
+                    modelID:
+                      description: |-
+                        ModelID is the model identifier exposed by lightspeed-stack and OGX to
+                        clients. Defaults to name. Set it to the real model name (for example
+                        "gpt-5.6-terra") when the alias cannot be used, since the alias must be
+                        a Kubernetes-style name that cannot contain dots.
+                      minLength: 1
+                      type: string
                     modelName:
                       description: Model name to use at the API endpoint provided
                         in llmEndpoint.

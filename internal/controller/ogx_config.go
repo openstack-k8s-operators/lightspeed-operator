@@ -337,7 +337,7 @@ func buildOGXModels(_ *common_helper.Helper, instance *apiv1beta1.OpenStackLight
 	models := []interface{}{}
 	for _, modelSpec := range instance.Spec.Models {
 		modelConfig := map[string]interface{}{
-			"model_id":          modelSpec.Name,
+			"model_id":          effectiveModelID(modelSpec),
 			"model_type":        "llm",
 			"provider_id":       modelProviderName(modelSpec.Name),
 			"provider_model_id": modelSpec.ModelName,
