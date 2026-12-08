@@ -26,6 +26,7 @@
     openstack_lightspeed_catalog_name: "{{ cifmw_openstack_lightspeed_catalog_name | default('openstack-lightspeed-catalog') }}"
     _openstack_assistant_namespace: "{{ openstack_assistant_namespace | default('openstack') }}"
     _openstack_assistant_enabled: "{{ openstack_assistant_enabled | default(false) | bool }}"
+    _openstack_lightspeed_lcore_log_level: "{{ openstack_lightspeed_lcore_log_level | default('DEBUG') }}"
 
     # Kubeconfig path - use user-provided or default to CRC location
     kubeconfig_path: "{{ cifmw_openshift_kubeconfig | default(ansible_env.HOME ~ '/.crc/machines/crc/kubeconfig') }}"
@@ -458,6 +459,8 @@
                     llmCredentials: "{{ cifmw_openstack_lightspeed_llm_credentials | default('openstack-lightspeed-apitoken') }}"
                 tlsCACertBundle: "{{ cifmw_openstack_lightspeed_tls_ca_cert_bundle | default('openstack-lightspeed-certs') if (cifmw_openstack_lightspeed_ca_cert is defined
                   or cifmw_openstack_lightspeed_ca_cert_url is defined) else omit }}"
+                lcore:
+                  logLevel: "{{ _openstack_lightspeed_lcore_log_level }}"
 
         - name: Wait for OpenStackLightspeed CR to be ready
           kubernetes.core.k8s_info:
@@ -495,15 +498,14 @@
                   name: "{{ openstack_lightspeed_ansibletest_service_account }}"
                   namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
 
-        - name: Authorize the test Pod to exec into the openstack-assistant Pod
-          when: _openstack_assistant_enabled | default(false) | bool
+        - name: Authorize the test Pod to exec into Pods and read Pod logs
           kubernetes.core.k8s:
             state: present
             definition:
               apiVersion: rbac.authorization.k8s.io/v1
               kind: ClusterRole
               metadata:
-                name: lightspeed-tests-assistant-exec
+                name: lightspeed-tests-pod-permissions
               rules:
                 - apiGroups: [""]
                   resources: ["pods"]
@@ -511,6 +513,9 @@
                 - apiGroups: [""]
                   resources: ["pods/exec"]
                   verbs: ["create", "get"]
+                - apiGroups: [""]
+                  resources: ["pods/log"]
+                  verbs: ["get"]
 
         - name: Ensure the openstack-assistant namespace exists
           when: _openstack_assistant_enabled | default(false) | bool
@@ -522,7 +527,7 @@
               metadata:
                 name: "{{ _openstack_assistant_namespace }}"
 
-        - name: Bind the exec permissions to the test-operator ServiceAccount
+        - name: Bind the Pod permissions in the openstack-assistant namespace
           when: _openstack_assistant_enabled | default(false) | bool
           kubernetes.core.k8s:
             state: present
@@ -530,12 +535,30 @@
               apiVersion: rbac.authorization.k8s.io/v1
               kind: RoleBinding
               metadata:
-                name: lightspeed-tests-assistant-exec
+                name: lightspeed-tests-pod-permissions
                 namespace: "{{ _openstack_assistant_namespace }}"
               roleRef:
                 apiGroup: rbac.authorization.k8s.io
                 kind: ClusterRole
-                name: lightspeed-tests-assistant-exec
+                name: lightspeed-tests-pod-permissions
+              subjects:
+                - kind: ServiceAccount
+                  name: "{{ openstack_lightspeed_ansibletest_service_account }}"
+                  namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
+
+        - name: Bind the Pod permissions in the OpenStack Lightspeed namespace
+          kubernetes.core.k8s:
+            state: present
+            definition:
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: RoleBinding
+              metadata:
+                name: lightspeed-tests-pod-permissions
+                namespace: "{{ openstack_lightspeed_namespace }}"
+              roleRef:
+                apiGroup: rbac.authorization.k8s.io
+                kind: ClusterRole
+                name: lightspeed-tests-pod-permissions
               subjects:
                 - kind: ServiceAccount
                   name: "{{ openstack_lightspeed_ansibletest_service_account }}"
