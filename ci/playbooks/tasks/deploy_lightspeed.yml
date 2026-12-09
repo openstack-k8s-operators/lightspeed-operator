@@ -1,0 +1,43 @@
+---
+# STEP 4: Create OpenStackLightspeed CR to deploy the service
+# Note: Uses configurable parameters for LLM integration
+
+- name: Create OpenStackLightspeed custom resource
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: lightspeed.openstack.org/v1beta1
+      kind: OpenStackLightspeed
+      metadata:
+        name: "{{ cifmw_openstack_lightspeed_cr_name | default('openstacklightspeed-sample') }}"
+        namespace: "{{ openstack_lightspeed_namespace }}"
+      spec:
+        ogx: >-
+          {{ {'containerImage': cifmw_openstack_lightspeed_ogx_image}
+             if cifmw_openstack_lightspeed_ogx_image is defined else omit }}
+        defaultModel: default-model
+        models:
+          - name: default-model
+            llmEndpoint: "{{ cifmw_openstack_lightspeed_llm_endpoint }}"
+            llmEndpointType: "{{ cifmw_openstack_lightspeed_llm_endpoint_type | default('openai') }}"
+            modelName: "{{ cifmw_openstack_lightspeed_model_name }}"
+            llmCredentials: "{{ cifmw_openstack_lightspeed_llm_credentials | default('openstack-lightspeed-apitoken') }}"
+        tlsCACertBundle: "{{ cifmw_openstack_lightspeed_tls_ca_cert_bundle | default('openstack-lightspeed-certs') if (cifmw_openstack_lightspeed_ca_cert is defined
+          or cifmw_openstack_lightspeed_ca_cert_url is defined) else omit }}"
+
+- name: Wait for OpenStackLightspeed CR to be ready
+  kubernetes.core.k8s_info:
+    api_version: lightspeed.openstack.org/v1beta1
+    kind: OpenStackLightspeed
+    name: "{{ cifmw_openstack_lightspeed_cr_name | default('openstacklightspeed-sample') }}"
+    namespace: "{{ openstack_lightspeed_namespace }}"
+  register: cr_status
+  until:
+    - cr_status.resources is defined
+    - cr_status.resources | length > 0
+    - cr_status.resources[0].status is defined
+    - cr_status.resources[0].status.conditions is defined
+    - cr_status.resources[0].status.conditions | selectattr('type', 'equalto', 'Ready') | map(attribute='status') | select('equalto', 'True') | list |
+      length > 0
+  retries: "{{ cifmw_openstack_lightspeed_ready_retries | default(120) | int }}"
+  delay: 10
