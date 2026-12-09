@@ -12,6 +12,9 @@
         name: "{{ cifmw_openstack_lightspeed_cr_name | default('openstacklightspeed-sample') }}"
         namespace: "{{ openstack_lightspeed_namespace }}"
       spec:
+        lcore: >-
+          {{ {'logLevel': cifmw_openstack_lightspeed_lcore_log_level}
+             if cifmw_openstack_lightspeed_lcore_log_level is defined else omit }}
         ogx: >-
           {{ {'containerImage': cifmw_openstack_lightspeed_ogx_image}
              if cifmw_openstack_lightspeed_ogx_image is defined else omit }}

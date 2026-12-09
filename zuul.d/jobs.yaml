@@ -108,6 +108,8 @@
       cifmw_openstack_lightspeed_api_token: "dummy-token-for-ci"
 
       openstack_assistant_enabled: true
+      # The Assistant file-search checks look for a Core DEBUG log event.
+      cifmw_openstack_lightspeed_lcore_log_level: DEBUG
 
       cifmw_os_must_gather_additional_namespaces: "openstack-lightspeed"
       cifmw_os_must_gather_omc: false

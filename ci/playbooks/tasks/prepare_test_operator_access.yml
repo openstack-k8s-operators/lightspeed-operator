@@ -64,6 +64,43 @@
               name: "{{ openstack_lightspeed_ansibletest_service_account }}"
               namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
 
+    - name: Allow the test runner to find Lightspeed pods and read logs
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata:
+            name: lightspeed-tests-file-search-logs
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          rules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["list"]
+            - apiGroups: [""]
+              resources: ["pods/log"]
+              verbs: ["get"]
+
+    - name: Bind Lightspeed log read access to the test runner
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: lightspeed-tests-file-search-logs
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: lightspeed-tests-file-search-logs
+          subjects:
+            - kind: ServiceAccount
+              name: "{{ openstack_lightspeed_ansibletest_service_account }}"
+              namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
+
     - name: Create test-operator dummy config ConfigMap
       kubernetes.core.k8s:
         state: present
