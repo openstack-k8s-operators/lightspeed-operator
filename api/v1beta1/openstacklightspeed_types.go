@@ -328,6 +328,14 @@ type OpenStackLightspeedModelSpec struct {
 	ModelName string `json:"modelName"`
 
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:MinLength=1
+	// ModelID is the model identifier exposed by lightspeed-stack and OGX to
+	// clients. Defaults to name. Set it to the real model name (for example
+	// "gpt-5.6-terra") when the alias cannot be used, since the alias must be
+	// a Kubernetes-style name that cannot contain dots.
+	ModelID string `json:"modelID,omitempty"`
+
+	// +kubebuilder:validation:Optional
 	// +kubebuilder:validation:Minimum=1
 	// MaxTokensForResponse defines the maximum number of tokens to be used for response generation.
 	MaxTokensForResponse int `json:"maxTokensForResponse,omitempty"`
