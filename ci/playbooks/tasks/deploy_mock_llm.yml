@@ -1,0 +1,102 @@
+---
+- name: Deploy the mock LLM provider
+  when: cifmw_openstack_lightspeed_mock_enabled | default(false) | bool
+  block:
+    - name: Create mock LLM API server code ConfigMap
+      register: mock_code
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: mock-llm-code
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          data:
+            app.py: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/templates/mock-llm-app.py.j2') }}"
+
+    - name: Inspect the existing mock LLM Pod
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: mock-llm-api-server-pod
+        namespace: "{{ openstack_lightspeed_namespace }}"
+      register: existing_mock_pod
+
+    - name: Restart mock LLM when its code or readiness configuration changes
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Pod
+        name: mock-llm-api-server-pod
+        namespace: "{{ openstack_lightspeed_namespace }}"
+        wait: true
+      when: >-
+        mock_code is changed or
+        (existing_mock_pod.resources | length > 0 and
+         existing_mock_pod.resources[0].spec.containers[0].readinessProbe is not defined)
+
+    - name: Create mock LLM API server Pod
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: mock-llm-api-server-pod
+            namespace: "{{ openstack_lightspeed_namespace }}"
+            labels:
+              app: mock-llm-api-server-pod
+          spec:
+            containers:
+              - name: mock-llm-api-server
+                image: registry.redhat.io/ubi8/python-311:latest
+                readinessProbe:
+                  tcpSocket:
+                    port: 8000
+                  periodSeconds: 5
+                ports:
+                  - containerPort: 8000
+                volumeMounts:
+                  - name: app-code
+                    mountPath: /app
+                workingDir: /app
+                command:
+                  - sh
+                  - -c
+                  - |
+                    pip install "fastapi[standard]" && \
+                    uvicorn app:app --host 0.0.0.0 --port 8000
+            volumes:
+              - name: app-code
+                configMap:
+                  name: mock-llm-code
+
+    - name: Create mock LLM API server Service
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: mock-llm-api-server-pod
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          spec:
+            selector:
+              app: mock-llm-api-server-pod
+            ports:
+              - protocol: TCP
+                port: 8000
+                targetPort: 8000
+
+    - name: Wait for mock LLM API server to be ready
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: mock-llm-api-server-pod
+        namespace: "{{ openstack_lightspeed_namespace }}"
+        wait: true
+        wait_condition:
+          type: Ready
+          status: "True"
+        wait_timeout: 300

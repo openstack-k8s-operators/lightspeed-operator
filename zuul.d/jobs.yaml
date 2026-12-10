@@ -42,7 +42,6 @@
       cifmw_test_operator_ansibletest_ansible_playbook_path: playbooks/run_lightspeed_tests.yaml
       cifmw_test_operator_ansibletest_ansible_inventory: |
         localhost ansible_connection=local ansible_python_interpreter=python3
-      cifmw_test_operator_ansibletest_debug: false
       cifmw_test_operator_ansibletest_resources:
         requests:
           cpu: 1000m
@@ -50,39 +49,6 @@
         limits:
           cpu: 2000m
           memory: 2Gi
-      # Allow bootstrap to save parameters before runner and PVC facts exist.
-      # The collector supplies those facts when it creates this Pod.
-      # Match AnsibleTest UID/GID 227 and its SELinux label to read the PVC.
-      # The role exposes a full Pod override, not a reader security-context setting.
-      cifmw_test_operator_log_pod_definition:
-        apiVersion: v1
-        kind: Pod
-        metadata:
-          name: >-
-            test-operator-logs-pod-{{ run_test_fw | default('ansibletest') }}-{{
-            test_operator_instance_name | default('ansibletest-lightspeed') }}
-          namespace: "{{ cifmw_test_operator_namespace }}"
-          annotations:
-            openshift.io/required-scc: nonroot-v2
-        spec:
-          securityContext:
-            runAsUser: 227
-            runAsGroup: 227
-            fsGroup: 227
-          containers:
-            - name: test-operator-logs-container
-              image: "{{ cifmw_test_operator_logs_image | default('quay.io/quay/busybox') }}"
-              command: ["sleep"]
-              args: ["infinity"]
-              # Resolve the collector's nested instance-name template before use.
-              volumeMounts: >-
-                {{ (_test_operator_volume_mounts | default([]) | to_json)
-                   | replace('{{ test_operator_instance_name }}',
-                             test_operator_instance_name | default('ansibletest-lightspeed'))
-                   | from_json }}
-          volumes: "{{ _test_operator_volumes | default([]) }}"
-          tolerations: "{{ cifmw_test_operator_tolerations | default(omit) }}"
-          nodeSelector: "{{ cifmw_test_operator_node_selector | default(omit) }}"
       cifmw_test_operator_ansibletest_ansible_var_files: |
         test_suite_path: /var/lib/ansible/ansible
         lightspeed_url: "https://lightspeed-app-server.{{ cifmw_openstack_lightspeed_namespace | default('openstack-lightspeed') }}.svc.cluster.local:8443"
@@ -142,6 +108,8 @@
       cifmw_openstack_lightspeed_api_token: "dummy-token-for-ci"
 
       openstack_assistant_enabled: true
+      # The Assistant file-search checks look for a Core DEBUG log event.
+      cifmw_openstack_lightspeed_lcore_log_level: DEBUG
 
       cifmw_os_must_gather_additional_namespaces: "openstack-lightspeed"
       cifmw_os_must_gather_omc: false

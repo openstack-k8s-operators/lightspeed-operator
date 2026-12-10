@@ -1,0 +1,169 @@
+---
+- name: Prepare test-operator access and prerequisites
+  block:
+    - name: Authorize the test Pod's explicitly projected client token
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          metadata:
+            name: "lightspeed-tests-access-{{ cifmw_test_operator_namespace | default('openstack') }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: lightspeed-access
+          subjects:
+            - kind: ServiceAccount
+              name: "{{ openstack_lightspeed_ansibletest_service_account }}"
+              namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
+
+    - name: Authorize the test Pod to exec into the openstack-assistant Pod
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          metadata:
+            name: lightspeed-tests-assistant-exec
+          rules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list"]
+            - apiGroups: [""]
+              resources: ["pods/exec"]
+              verbs: ["create", "get"]
+
+    - name: Ensure the openstack-assistant namespace exists
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ _openstack_assistant_namespace }}"
+
+    - name: Bind the exec permissions to the test-operator ServiceAccount
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: lightspeed-tests-assistant-exec
+            namespace: "{{ _openstack_assistant_namespace }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: lightspeed-tests-assistant-exec
+          subjects:
+            - kind: ServiceAccount
+              name: "{{ openstack_lightspeed_ansibletest_service_account }}"
+              namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
+
+    - name: Allow the test runner to find Lightspeed pods and read logs
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata:
+            name: lightspeed-tests-file-search-logs
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          rules:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["list"]
+            - apiGroups: [""]
+              resources: ["pods/log"]
+              verbs: ["get"]
+
+    - name: Bind Lightspeed log read access to the test runner
+      when: _openstack_assistant_enabled | default(false) | bool
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: lightspeed-tests-file-search-logs
+            namespace: "{{ openstack_lightspeed_namespace }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: lightspeed-tests-file-search-logs
+          subjects:
+            - kind: ServiceAccount
+              name: "{{ openstack_lightspeed_ansibletest_service_account }}"
+              namespace: "{{ cifmw_test_operator_namespace | default('openstack') }}"
+
+    - name: Create test-operator dummy config ConfigMap
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: "test-operator-dummy-config"
+            namespace: "{{ openstack_lightspeed_namespace }}"
+            labels:
+              app: "lightspeed-tests"
+              persistent: "true"
+              managed-by: "test-operator"
+          data:
+            clouds.yaml: |
+              # Dummy file - not used by lightspeed tests
+              # Required by test-operator but lightspeed tests don't need OpenStack
+      register: _result
+      retries: 5
+      delay: 10
+      until: _result is not failed
+
+    - name: Create test-operator dummy secret
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "test-operator-dummy-secret"
+            namespace: "{{ openstack_lightspeed_namespace }}"
+            labels:
+              app: "lightspeed-tests"
+              persistent: "true"
+              managed-by: "test-operator"
+          type: Opaque
+          stringData:
+            secure.yaml: |
+              # Dummy file - not used by lightspeed tests
+              # Required by test-operator but lightspeed tests don't need OpenStack
+      register: _result
+      retries: 5
+      delay: 10
+      until: _result is not failed
+
+    - name: Create dataplane-ansible-ssh-private-key-secret
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "dataplane-ansible-ssh-private-key-secret"
+            namespace: "{{ openstack_lightspeed_namespace }}"
+            labels:
+              app: "lightspeed-tests"
+              persistent: "true"
+              managed-by: "test-operator"
+          type: Opaque
+          stringData:
+            ssh-privatekey: |
+              # Dummy SSH key - not used by lightspeed tests
+      register: _result
+      retries: 5
+      delay: 10
+      until: _result is not failed
