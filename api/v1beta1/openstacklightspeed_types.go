@@ -333,6 +333,12 @@ type OpenStackLightspeedModelSpec struct {
 	MaxTokensForResponse int `json:"maxTokensForResponse,omitempty"`
 
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:Minimum=1
+	// TODO(lucas): Goose does not consume this option yet; wiring this through the assistant is future work.
+	// ContextWindow defines the model context window size in tokens.
+	ContextWindow int `json:"contextWindow,omitempty"`
+
+	// +kubebuilder:validation:Optional
 	// Project ID for LLM providers that require it (e.g., WatsonX).
 	LLMProjectID string `json:"llmProjectID,omitempty"`
 

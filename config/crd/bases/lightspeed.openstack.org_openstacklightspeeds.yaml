@@ -300,6 +300,11 @@ spec:
                   description: OpenStackLightspeedModelSpec defines one selectable
                     LLM model.
                   properties:
+                    contextWindow:
+                      description: ContextWindow defines the model context window
+                        size in tokens.
+                      minimum: 1
+                      type: integer
                     llmAPIVersion:
                       description: LLM API version for LLM providers that require
                         it (e.g., Microsoft Azure OpenAI).

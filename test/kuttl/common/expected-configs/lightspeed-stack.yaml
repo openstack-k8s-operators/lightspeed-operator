@@ -85,7 +85,9 @@ inference:
   default_provider: provider-default-model
   providers:
   - allowed_models:
-    - model_type: llm
+    - metadata:
+        context_window: 128000
+      model_type: llm
       name: default-model
       provider_model_id: provider-default-model/default-model
     config:

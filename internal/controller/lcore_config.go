@@ -148,6 +148,17 @@ func buildLCoreInferenceConfig(_ *common_helper.Helper, instance *apiv1beta1.Ope
 		// the startup gate above. It will become the source of inference
 		// configuration once the OGX -> pydantic-ai migration in lightspeed-stack
 		// is completed.
+		allowedModel := map[string]interface{}{
+			"name":              model.Name,
+			"provider_model_id": providerModelID(model.Name),
+			"model_type":        "llm",
+		}
+		if model.ContextWindow > 0 {
+			allowedModel["metadata"] = map[string]interface{}{
+				"context_window": model.ContextWindow,
+			}
+		}
+
 		providers = append(providers, map[string]interface{}{
 			"type": "openai",
 			"id":   providerID,
@@ -156,11 +167,7 @@ func buildLCoreInferenceConfig(_ *common_helper.Helper, instance *apiv1beta1.Ope
 			// model from the catalog and trigger DefaultModelNotAvailableError.
 			"skip_model_discovery": true,
 			"allowed_models": []interface{}{
-				map[string]interface{}{
-					"name":              model.Name,
-					"provider_model_id": providerModelID(model.Name),
-					"model_type":        "llm",
-				},
+				allowedModel,
 			},
 			"config": map[string]interface{}{
 				// OGX exposes an OpenAI-compatible API on its service port. Plus,
