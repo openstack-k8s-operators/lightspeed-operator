@@ -10,6 +10,23 @@
   environment:
     KUBECONFIG: "{{ cifmw_openshift_kubeconfig }}"
   tasks:
+    - name: Authorize telemetry to scrape Lightspeed metrics
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          metadata:
+            name: "lightspeed-metrics-access-{{ telemetry_namespace }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: lightspeed-access
+          subjects:
+            - kind: ServiceAccount
+              name: openstack-lightspeed-metrics
+              namespace: "{{ telemetry_namespace }}"
+
     # Configure the owning control plane after Lightspeed is ready.
     # Lightspeed Service creation does not trigger MetricStorage reconciliation.
     # See docs/development.md#telemetry-metrics-discovery.
