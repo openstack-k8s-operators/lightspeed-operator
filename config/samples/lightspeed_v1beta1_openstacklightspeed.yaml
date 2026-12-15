@@ -14,6 +14,7 @@ spec:
       llmEndpointType: openai
       llmCredentials: openstack-lightspeed-apitoken
       modelName: llama3.1:8b
+      contextWindow: 128000
   # Uncomment to override container images (falls back to operator defaults when unset):
   # rag:
   #   containerImage: quay.io/openstack-lightspeed/rag-content:os-docs-2026.1-ogx

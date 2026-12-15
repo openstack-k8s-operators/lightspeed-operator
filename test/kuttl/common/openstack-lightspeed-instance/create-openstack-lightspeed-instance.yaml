@@ -13,6 +13,7 @@ spec:
       llmEndpointType: openai
       llmCredentials: openstack-lightspeed-apitoken
       modelName: ibm-granite/granite-3.1-8b-instruct
+      contextWindow: 128000
       llmProjectID: test-project-id
       llmDeploymentName: test-deployment-name
       llmAPIVersion: v1

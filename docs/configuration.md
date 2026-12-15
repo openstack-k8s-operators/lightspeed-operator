@@ -25,6 +25,7 @@ provider/backend details used to serve it.
 | `models[].llmCredentials` | Yes | `Secret` name (same namespace) with the API token under key `apitoken`. The operator watches this Secret and reconciles when it changes. A rollout happens only when the computed credentials content-hash annotation on the pod template changes. |
 | `models[].modelName` | Yes | Provider-native model name to use at the configured endpoint. |
 | `models[].maxTokensForResponse` | No | Max response tokens for this model. Minimum `1`. Defaults to `2048`. |
+| `models[].contextWindow` | No | Explicit context window size (tokens) for this model. Minimum `1`. Use this when automatic context-window detection is incorrect or unavailable for your model/provider. |
 | `models[].llmProjectID` | No | Required by some providers (e.g. WatsonX). |
 | `models[].llmDeploymentName` | No | Required by some providers (e.g. Azure OpenAI). |
 | `models[].llmAPIVersion` | No | Required by some providers (e.g. Azure OpenAI). |

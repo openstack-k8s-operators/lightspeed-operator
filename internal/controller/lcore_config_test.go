@@ -159,6 +159,7 @@ func TestBuildLCoreConfigYAML_InferenceProviders(t *testing.T) {
 						LLMEndpointType: "openai",
 						LLMCredentials:  "default-model-credentials",
 						ModelName:       "ibm-granite/granite-3.1-8b-instruct",
+						ContextWindow:   128000,
 					},
 					{
 						Name:            "other-model",
@@ -189,6 +190,9 @@ func TestBuildLCoreConfigYAML_InferenceProviders(t *testing.T) {
 					Name            string `json:"name"`
 					ProviderModelID string `json:"provider_model_id"`
 					ModelType       string `json:"model_type"`
+					Metadata        *struct {
+						ContextWindow int `json:"context_window"`
+					} `json:"metadata,omitempty"`
 				} `json:"allowed_models"`
 				Config struct {
 					BaseURL string `json:"base_url"`
@@ -215,9 +219,10 @@ func TestBuildLCoreConfigYAML_InferenceProviders(t *testing.T) {
 		id              string
 		modelName       string
 		providerModelID string
+		contextWindow   int
 	}{
-		{id: "provider-default-model", modelName: "default-model", providerModelID: "provider-default-model/default-model"},
-		{id: "provider-other-model", modelName: "other-model", providerModelID: "provider-other-model/other-model"},
+		{id: "provider-default-model", modelName: "default-model", providerModelID: "provider-default-model/default-model", contextWindow: 128000},
+		{id: "provider-other-model", modelName: "other-model", providerModelID: "provider-other-model/other-model", contextWindow: 0},
 	}
 	if len(inference.Providers) != len(wantProviders) {
 		t.Fatalf("providers = %+v, want %d entries", inference.Providers, len(wantProviders))
@@ -245,6 +250,15 @@ func TestBuildLCoreConfigYAML_InferenceProviders(t *testing.T) {
 		}
 		if allowed.ModelType != "llm" {
 			t.Errorf("providers[%d].allowed_models[0].model_type = %q, want llm", i, allowed.ModelType)
+		}
+		if want.contextWindow > 0 {
+			if allowed.Metadata == nil {
+				t.Errorf("providers[%d].allowed_models[0].metadata = nil, want context_window=%d", i, want.contextWindow)
+			} else if allowed.Metadata.ContextWindow != want.contextWindow {
+				t.Errorf("providers[%d].allowed_models[0].metadata.context_window = %d, want %d", i, allowed.Metadata.ContextWindow, want.contextWindow)
+			}
+		} else if allowed.Metadata != nil {
+			t.Errorf("providers[%d].allowed_models[0].metadata = %+v, want nil", i, allowed.Metadata)
 		}
 		if provider.Config.BaseURL != "http://localhost:8321/v1" {
 			t.Errorf("providers[%d].config.base_url = %q, want http://localhost:8321/v1", i, provider.Config.BaseURL)
