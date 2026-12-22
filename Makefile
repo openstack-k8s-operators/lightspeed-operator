@@ -38,6 +38,13 @@ BUNDLE_IMG ?= $(IMAGE_TAG_BASE)-bundle:v$(VERSION)
 # BUNDLE_GEN_FLAGS are the flags passed to the operator-sdk generate bundle command
 BUNDLE_GEN_FLAGS ?= -q --overwrite --version $(VERSION) $(BUNDLE_METADATA_OPTS)
 
+# FIPS_COMPLIANT sets the features.operators.openshift.io/fips-compliant annotation
+# in the generated bundle. It is written into the freshly regenerated bundle on every
+# run, so no value is carried over from a previous run.
+# Use it as arg of the bundle target (e.g make bundle FIPS_COMPLIANT=false)
+# or export it as an environment variable.
+FIPS_COMPLIANT ?= true
+
 # USE_IMAGE_DIGESTS defines if images are resolved via tags or digests
 # You can enable this value if you would like to use SHA Based Digests
 # To enable set flag to true
@@ -69,6 +76,9 @@ CONTAINER_TOOL ?= podman
 # Options are set to exit when a recipe line exits non-zero or a piped command fails.
 SHELL = /usr/bin/env bash -o pipefail
 .SHELLFLAGS = -ec
+
+# Extra vars which will be passed to the Docker-build
+DOCKER_BUILD_ARGS ?=
 
 .PHONY: all
 all: build
@@ -187,7 +197,7 @@ docker-build: ## Build docker image with the manager.
 		--build-arg "STREAM=$${STREAM}" \
 		--build-arg "GIT_REVISION=$${GIT_REVISION}" \
 		--build-arg "IMAGE_VERSION=$${IMAGE_VERSION}" \
-		-t "${IMG}" .
+		-t "${IMG}" . ${DOCKER_BUILD_ARGS}
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
@@ -336,6 +346,7 @@ bundle: manifests kustomize operator-sdk ## Generate bundle manifests and metada
 	$(OPERATOR_SDK) generate kustomize manifests -q
 	cd config/manager && $(KUSTOMIZE) edit set image controller=$(IMG)
 	$(KUSTOMIZE) build config/manifests | $(OPERATOR_SDK) generate bundle $(BUNDLE_GEN_FLAGS)
+	sed -i 's|features.operators.openshift.io/fips-compliant: ".*"|features.operators.openshift.io/fips-compliant: "$(FIPS_COMPLIANT)"|' bundle/manifests/openstack-lightspeed-operator.clusterserviceversion.yaml
 	$(OPERATOR_SDK) bundle validate ./bundle
 
 .PHONY: bundle-build

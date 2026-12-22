@@ -6,6 +6,9 @@ ARG TARGETOS
 ARG TARGETARCH
 ARG GOMAXPROCS
 
+ARG GO_BUILD_EXTRA_ARGS="-tags strictfipsruntime"
+ARG GO_BUILD_EXTRA_ENV_ARGS="CGO_ENABLED=1 GO111MODULE=on"
+
 WORKDIR /workspace
 # Copy the Go Modules manifests
 COPY go.mod go.mod
@@ -26,7 +29,7 @@ USER root
 # was called. For example, if we call make docker-build in a local env which has the Apple Silicon M1 SO
 # the docker BUILDPLATFORM arg will be linux/arm64 when for Apple x86 it will be linux/amd64. Therefore,
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
-RUN GOMAXPROCS=${GOMAXPROCS} CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
+RUN env ${GO_BUILD_EXTRA_ENV_ARGS} GOMAXPROCS=${GOMAXPROCS} GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build ${GO_BUILD_EXTRA_ARGS} -a -o manager cmd/main.go
 
 # Use distroless as minimal base image to package the manager binary
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
@@ -34,6 +37,9 @@ FROM ${OPERATOR_BASE_IMAGE}
 WORKDIR /
 COPY --from=builder /workspace/manager .
 USER 65532:65532
+# fips140=auto (FIPS on when the node is in FIPS mode) is a Red Hat go-toolset-only
+# value; upstream Go would panic on it, so set it on the image, not in cmd/main.go
+ENV GODEBUG=fips140=auto
 
 ARG IMAGE_COMPONENT="openstack-lightspeed"
 ARG IMAGE_NAME="lightspeed-operator"

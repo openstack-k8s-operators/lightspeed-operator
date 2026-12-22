@@ -48,3 +48,127 @@ ignored_vulnerabilities:
       - >-
         test/utils/utils.go:49:21: (fprintf) static-analysis path through otelhttp
         request wrapping; never executed at runtime.
+
+  - id: GO-2026-7037
+    module: stdlib
+    reason: |
+      Excessive allocations parsing a crafted Content-Type or
+      Content-Disposition header. The only reported caller of
+      Request.FormValue/ReadForm is the net/http/pprof Profile handler,
+      which this operator never serves: profiling is not enabled anywhere
+      and pprof registers its handlers on http.DefaultServeMux, while the
+      webhook, metrics and health servers each use a dedicated mux. The
+      sole entry point is the kind image-load helper in test/utils, which
+      is not part of the operator binary. Fixed in Go 1.26.12.
+    traces:
+      - >-
+        test/utils/utils.go:175:21: LoadImageToKindClusterWithName reaches
+        net/http/pprof.Profile, whose FormValue call parses the request body;
+        static-analysis path only, the handler is never registered at runtime.
+
+  - id: GO-2026-7039
+    module: stdlib
+    reason: |
+      A small form field name can pin a large Content-Disposition header
+      in memory during multipart parsing. Reachability is identical to
+      GO-2026-7037: the vulnerable mime/multipart.ReadForm is only reached
+      through the never-served pprof handler and a test-only entry point.
+      Reassess if multipart form parsing of request bodies is introduced.
+      Fixed in Go 1.26.12.
+    traces:
+      - >-
+        test/utils/utils.go:175:21: LoadImageToKindClusterWithName reaches
+        net/http/pprof.Profile, whose FormValue call triggers ParseMultipartForm
+        and multipart.ReadForm; static-analysis path only, the handler is never
+        registered at runtime.
+
+  - id: GO-2026-7049
+    module: stdlib
+    reason: |
+      An HTTPS proxy could observe the content of HTTPS requests when a
+      client is configured with an https:// proxy and first sends a
+      plain-HTTP request through it. The operator's only HTTP client is
+      client-go talking to the Kubernetes API server over TLS; no
+      https://-scheme proxy is configured on the transport. Reassess if an
+      HTTPS proxy is introduced (Proxy URL or https-scheme HTTPS_PROXY).
+      Fixed in Go 1.26.12.
+    traces:
+      - >-
+        internal/controller/openstacklightspeed_controller.go:415:15:
+        NotifyAllOpenStackLightspeeds lists OpenStackLightspeed objects through
+        controller-runtime and client-go, reaching net/http.Client.Do for the
+        API server request.
+
+  - id: GO-2026-7051
+    module: golang.org/x/net
+    reason: |
+      Same vulnerability as GO-2026-7051 in stdlib, reported through the
+      golang.org/x/net/http2 transport that client-go uses for API server
+      connections (idna.ToASCII via http2.authorityAddr). The hostname is
+      the admin-controlled API server host, not request-time input.
+      Reassess if requests to user-controlled hostnames are introduced.
+      Fixed in golang.org/x/net v0.64.0.
+    traces:
+      - >-
+        internal/controller/openstacklightspeed_controller.go:415:15:
+        NotifyAllOpenStackLightspeeds lists OpenStackLightspeed objects through
+        client-go, reaching x/net/http2.authorityAddr and idna.ToASCII for the
+        API server host.
+
+  - id: GO-2026-7051
+    module: stdlib
+    reason: |
+      Excessive CPU in IDNA processing of a long invalid Unicode hostname
+      while establishing an HTTP/2 connection. The hostname is the
+      Kubernetes API server host from the in-cluster config or kubeconfig,
+      set by the platform administrator, not by request-time input; the
+      worst case is self-inflicted CPU burn. Reassess if requests to
+      user-controlled hostnames are introduced. Fixed in Go 1.26.12.
+    traces:
+      - >-
+        internal/controller/openstacklightspeed_controller.go:415:15:
+        NotifyAllOpenStackLightspeeds lists OpenStackLightspeed objects through
+        client-go, whose HTTP/2 transport converts the API server authority to
+        ASCII (http2authorityAddr, idnaASCII).
+
+  - id: GO-2026-7052
+    module: golang.org/x/net
+    reason: |
+      Same vulnerability as GO-2026-7052 in stdlib, reported through the
+      golang.org/x/net/http2 transport that client-go uses for API server
+      connections. The API server is trusted and sends no response
+      trailers on list requests, and the operator runs no
+      httputil.ReverseProxy. The second entry point is the e2e Run helper
+      in test/utils, which is not part of the operator binary. Reassess if
+      the operator ever fronts an untrusted backend. Fixed in
+      golang.org/x/net v0.64.0.
+    traces:
+      - >-
+        internal/controller/openstacklightspeed_controller.go:415:15:
+        NotifyAllOpenStackLightspeeds lists OpenStackLightspeed objects through
+        client-go, reaching x/net/http2 response trailer processing
+        (declareTrailer) for API server responses.
+      - >-
+        test/utils/utils.go:49:21: Run (e2e test helper); static-analysis
+        path only, not part of the operator binary.
+
+  - id: GO-2026-7052
+    module: stdlib
+    reason: |
+      Excessive CPU when a backend returns a very large number of HTTP
+      trailers, due to inefficient trailer deduplication. The backend on
+      the reported path is the Kubernetes API server, trusted cluster
+      infrastructure that does not send response trailers on list
+      requests, and the operator runs no httputil.ReverseProxy. Also
+      reported through the e2e Run helper in test/utils, which is not part
+      of the operator binary. Reassess if the operator ever fronts an
+      untrusted backend. Fixed in Go 1.26.12.
+    traces:
+      - >-
+        internal/controller/openstacklightspeed_controller.go:415:15:
+        NotifyAllOpenStackLightspeeds lists OpenStackLightspeed objects through
+        client-go, reaching HTTP/2 response trailer processing (declareTrailer,
+        writeChunk) for API server responses.
+      - >-
+        test/utils/utils.go:49:21: Run (e2e test helper); static-analysis
+        path only, not part of the operator binary.

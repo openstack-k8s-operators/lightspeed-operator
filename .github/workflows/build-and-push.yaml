@@ -92,7 +92,7 @@ jobs:
 
       - name: Generate bundle
         run: |
-          make bundle IMG=$OPERATOR_IMAGE USE_IMAGE_DIGESTS=true
+          make bundle IMG=$OPERATOR_IMAGE USE_IMAGE_DIGESTS=true FIPS_COMPLIANT=false
           make bundle-build BUNDLE_IMG=$BUNDLE_IMAGE
           podman tag $BUNDLE_IMAGE $BUNDLE_IMAGE_LATEST
           make bundle-push BUNDLE_IMG=$BUNDLE_IMAGE
