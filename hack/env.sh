@@ -1,6 +1,6 @@
 #!/bin/bash
-export RELATED_IMAGE_LCORE_IMAGE_URL_DEFAULT="quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:6f6c02d94242cdb167f9fb26114c20fcf180e9beb849aed9bb898eb380c90b1d"
-export RELATED_IMAGE_OGX_IMAGE_URL_DEFAULT="quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:6f6c02d94242cdb167f9fb26114c20fcf180e9beb849aed9bb898eb380c90b1d"
+export RELATED_IMAGE_LCORE_IMAGE_URL_DEFAULT="quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:f45bbeb2118c406dc0e59700489bc18838f916c61329d833baa8dbb2ef5e31b1"
+export RELATED_IMAGE_OGX_IMAGE_URL_DEFAULT="quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:f45bbeb2118c406dc0e59700489bc18838f916c61329d833baa8dbb2ef5e31b1"
 export RELATED_IMAGE_EXPORTER_IMAGE_URL_DEFAULT="quay.io/lightspeed-core/lightspeed-to-dataverse-exporter:latest"
 export RELATED_IMAGE_POSTGRES_IMAGE_URL_DEFAULT="quay.io/sclorg/postgresql-16-c10s:latest"
 # TODO(lpiwowar): Replace this with a stable (non-alpha) image version once

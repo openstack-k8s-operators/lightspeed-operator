@@ -20,10 +20,10 @@ spec:
     containerImage: quay.io/openstack-lightspeed/rag-content:os-docs-2026.1-ogx
   ogx:
     logLevel: DEBUG
-    containerImage: quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:6f6c02d94242cdb167f9fb26114c20fcf180e9beb849aed9bb898eb380c90b1d
+    containerImage: quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:f45bbeb2118c406dc0e59700489bc18838f916c61329d833baa8dbb2ef5e31b1
   lcore:
     logLevel: WARNING
-    containerImage: quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:6f6c02d94242cdb167f9fb26114c20fcf180e9beb849aed9bb898eb380c90b1d
+    containerImage: quay.io/lightspeed-core/lightspeed-stack:dev-latest@sha256:f45bbeb2118c406dc0e59700489bc18838f916c61329d833baa8dbb2ef5e31b1
   dataverseExporter:
     logLevel: DEBUG
     containerImage: quay.io/lightspeed-core/lightspeed-to-dataverse-exporter:latest
